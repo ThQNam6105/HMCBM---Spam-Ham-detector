@@ -37,7 +37,8 @@ The application loads four pre-trained model artifacts directly from the `models
                   ┌──────────────────────────┼──────────────────────────┐
                   ▼                          ▼                          ▼
           [ Naive Bayes ]                 [ KNN ]                [ Decision Tree ]
-         MultinomialNB              KNeighborsClassifier       DecisionTreeClassifier
+         MultinomialNB              KNeighborsClassifier       EvidenceFeatures +
+                                                             DecisionTreeClassifier
                   │                          │                          │
                   └──────────────────────────┼──────────────────────────┘
                                              ▼
@@ -54,7 +55,8 @@ demo/
 ├── models/
 │   ├── naive_bayes_model.pkl    # Multinomial Naive Bayes trained model
 │   ├── knn_model.pkl            # K-Nearest Neighbors trained model
-│   ├── decision_tree_model.pkl  # Decision Tree trained model
+│   ├── decision_tree_improved.pkl # Improved Decision Tree (EvidenceFeatures -> DecisionTree), used by the app
+│   ├── decision_tree_model.pkl  # Original Decision Tree (kept for reference, not loaded)
 │   └── tfidf_vectorizer.pkl     # TF-IDF vectorizer (vocabulary: ~168,495)
 │
 ├── preprocessing/
@@ -67,6 +69,7 @@ demo/
 │
 ├── classifier/
 │   ├── __init__.py
+│   ├── evidence_features.py     # EvidenceFeatures transformer for the improved Decision Tree
 │   └── predictor.py             # Model loader & inference predictor
 │
 ├── templates/
@@ -148,10 +151,18 @@ nltk.download('punkt_tab')
 Ensure the following 4 `.pkl` files exist in the `models/` folder:
 - `models/naive_bayes_model.pkl`
 - `models/knn_model.pkl`
-- `models/decision_tree_model.pkl`
+- `models/decision_tree_improved.pkl`
 - `models/tfidf_vectorizer.pkl`
 
 Do **NOT** rename or overwrite these files.
+
+### About the improved Decision Tree
+
+The original Decision Tree (`decision_tree_model.pkl`) split directly on the ~168k sparse TF-IDF columns. It recognised ham only through mailing-list traces of the 2002 SpamAssassin corpus (`2002`, `wrote`, `list`, ...), so short modern emails without those traces fell into a 100% spam leaf (even an empty email was predicted as spam).
+
+`decision_tree_improved.pkl` is a scikit-learn `Pipeline`: the TF-IDF vector is first summarised into 4 length-invariant evidence features (`spam_evidence`, `ham_evidence`, `net_evidence`, `spam_word_share`, see `classifier/evidence_features.py`), then a small Decision Tree (depth 3, 6 leaves) classifies them. Cross-validated macro-F1 on the training set: 0.926 -> 0.980.
+
+The pickle was saved from a notebook and refers to `__main__.EvidenceFeatures`; `ModelPredictor` calls `register_for_unpickling()` before loading so it works with any entry point.
 
 ---
 
@@ -206,5 +217,5 @@ python test_app.py
 ## 10. Troubleshooting
 
 - **ModuleNotFoundError:** Ensure your virtual environment is active and run `pip install -r requirements.txt`.
-- **Model Load Errors:** Verify all 4 `.pkl` files exist in `demo/models/`.
+- **Model Load Errors:** Verify all 4 `.pkl` files listed in Section 6 exist in `demo/models/`.
 - **NLTK Download Warning:** If NLTK fail to download automatically due to proxy settings, run the explicit Python download commands in Section 5.

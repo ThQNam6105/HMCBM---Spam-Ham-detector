@@ -7,6 +7,7 @@ import numpy as np
 warnings.filterwarnings('ignore', category=UserWarning)
 
 from preprocessing.text_preprocessor import preprocess_email_text
+from classifier.evidence_features import register_for_unpickling
 
 class ModelPredictor:
     """
@@ -17,7 +18,8 @@ class ModelPredictor:
     MODEL_FILES = {
         'naive_bayes': 'naive_bayes_model.pkl',
         'knn': 'knn_model.pkl',
-        'decision_tree': 'decision_tree_model.pkl',
+        # Improved Decision Tree: Pipeline(EvidenceFeatures -> DecisionTreeClassifier)
+        'decision_tree': 'decision_tree_improved.pkl',
         'vectorizer': 'tfidf_vectorizer.pkl'
     }
 
@@ -36,6 +38,9 @@ class ModelPredictor:
         if not os.path.exists(vec_path):
             raise FileNotFoundError(f"TF-IDF vectorizer file not found at: {vec_path}")
         self.vectorizer = joblib.load(vec_path)
+
+        # The improved Decision Tree pickle references __main__.EvidenceFeatures
+        register_for_unpickling()
 
         for key in ['naive_bayes', 'knn', 'decision_tree']:
             path = os.path.join(self.models_dir, self.MODEL_FILES[key])
