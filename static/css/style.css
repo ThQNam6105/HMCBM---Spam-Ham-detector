@@ -96,21 +96,43 @@ body {
     overflow: hidden;
 }
 
+/* The track holds two identical halves (built by app.js), each at least as
+   wide as the bar. Scrolling by exactly -50% puts the second half where the
+   first one started, so the loop has no gap and no jump at any screen width. */
 .ticker-track {
+    display: flex;
+    flex-shrink: 0;
+    width: max-content;
+    padding-left: 20px; /* static (no-JS) layout only, removed while running */
+    will-change: transform;
+}
+
+.ticker-track.is-running {
+    padding-left: 0;
+    animation: ticker-scroll var(--ticker-duration, 44s) linear infinite;
+}
+
+.ticker-group {
     display: flex;
     align-items: center;
     gap: 20px;
-    padding-left: 20px;
-    animation: marquee 22s linear infinite;
+    padding-right: 20px;
     flex-shrink: 0;
 }
 
-@keyframes marquee {
-    0% {
-        transform: translateX(0%);
+@keyframes ticker-scroll {
+    from {
+        transform: translate3d(0, 0, 0);
     }
-    100% {
-        transform: translateX(-100%);
+    to {
+        transform: translate3d(-50%, 0, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ticker-track.is-running {
+        padding-left: 20px;
+        animation: none;
     }
 }
 

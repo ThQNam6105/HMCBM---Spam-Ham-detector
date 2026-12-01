@@ -463,3 +463,53 @@ document.addEventListener('DOMContentLoaded', () => {
             : 'fa-solid fa-chevron-down toggle-icon';
     });
 });
+
+// --- MEMBER NAME TICKER ---
+// The template holds a single group of names. Fill one half of the track with
+// enough copies of that group to cover the whole bar, then duplicate the half.
+// The CSS animation scrolls the track by exactly -50%, so the second half ends
+// where the first one started: a seamless loop at any screen width.
+document.addEventListener('DOMContentLoaded', () => {
+    const container = document.querySelector('.ticker-content');
+    const track = container && container.querySelector('.ticker-track');
+    const template = track && track.querySelector('.ticker-group');
+    if (!template) return;
+
+    const SECONDS_PER_GROUP = 22; // same speed as the original ticker
+    const source = template.cloneNode(true);
+    let layoutKey = '';
+
+    const build = () => {
+        const groupWidth = track.firstElementChild.getBoundingClientRect().width;
+        if (!groupWidth) return;
+
+        const copiesPerHalf = Math.max(1, Math.ceil(container.clientWidth / groupWidth));
+        const key = `${copiesPerHalf}|${groupWidth.toFixed(2)}`;
+        if (key === layoutKey) return; // nothing changed, keep the animation running
+        layoutKey = key;
+
+        const groups = [];
+        for (let i = 0; i < copiesPerHalf * 2; i++) {
+            const group = source.cloneNode(true);
+            if (i > 0) group.setAttribute('aria-hidden', 'true');
+            groups.push(group);
+        }
+
+        track.classList.remove('is-running');
+        track.replaceChildren(...groups);
+        track.style.setProperty('--ticker-duration', `${SECONDS_PER_GROUP * copiesPerHalf}s`);
+        void track.offsetWidth; // restart the animation from the first frame
+        track.classList.add('is-running');
+    };
+
+    build();
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(build); // widths change once the Inter font loads
+    }
+
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(build, 150);
+    });
+});
