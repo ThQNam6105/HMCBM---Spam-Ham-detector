@@ -1,4 +1,5 @@
 import os
+import json
 import werkzeug
 from flask import Flask, render_template, request, jsonify
 from werkzeug.utils import secure_filename
@@ -24,6 +25,19 @@ except Exception as e:
 def index():
     """Render main application dashboard."""
     return render_template('index.html')
+
+@app.route('/api/model-report')
+def model_report():
+    """Test-set evaluation of the 3 models (built by tools/build_model_report.py)."""
+    path = os.path.join(os.path.dirname(__file__), 'models', 'model_report.json')
+    if not os.path.exists(path):
+        return jsonify({
+            "success": False,
+            "error": "Chưa có models/model_report.json. Hãy chạy: python tools/build_model_report.py"
+        }), 404
+    with open(path, encoding='utf-8') as f:
+        return jsonify({"success": True, "report": json.load(f)})
+
 
 @app.route('/api/classify', methods=['POST'])
 def classify_emails():
@@ -100,7 +114,9 @@ def classify_emails():
                 "filename": filename,
                 "subject": subject,
                 "predictions": prediction_res['predictions'],
-                "processed_text": prediction_res['processed_text']
+                "processed_text": prediction_res['processed_text'],
+                "text_stats": prediction_res['text_stats'],
+                "timing": prediction_res['timing']
             })
 
         except EmailParseError as e:

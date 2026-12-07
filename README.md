@@ -57,7 +57,8 @@ demo/
 │   ├── knn_model.pkl            # K-Nearest Neighbors trained model
 │   ├── decision_tree_improved.pkl # Improved Decision Tree (EvidenceFeatures -> DecisionTree), used by the app
 │   ├── decision_tree_model.pkl  # Original Decision Tree (kept for reference, not loaded)
-│   └── tfidf_vectorizer.pkl     # TF-IDF vectorizer (vocabulary: ~168,495)
+│   ├── tfidf_vectorizer.pkl     # TF-IDF vectorizer (vocabulary: ~168,495)
+│   └── model_report.json        # Test-set evaluation for "Phân tích nâng cao" (tools/build_model_report.py)
 │
 ├── preprocessing/
 │   ├── __init__.py
@@ -70,6 +71,7 @@ demo/
 ├── classifier/
 │   ├── __init__.py
 │   ├── evidence_features.py     # EvidenceFeatures transformer for the improved Decision Tree
+│   ├── explain.py               # Per-email explanations (NB word log-odds, KNN neighbours, DT path)
 │   └── predictor.py             # Model loader & inference predictor
 │
 ├── templates/
@@ -79,12 +81,16 @@ demo/
 │   ├── css/
 │   │   └── style.css            # Responsive dashboard styling & theme
 │   └── js/
-│       └── app.js               # Interactive frontend JS logic
+│       ├── app.js               # Interactive frontend JS logic
+│       └── advanced.js          # "Phân tích nâng cao" section (Chart.js charts)
 │
 ├── sample_emails/               # Sample .eml files for quick demo
 │   ├── spam_offer.eml
 │   ├── ham_meeting.eml
 │   └── spam_lottery.eml
+│
+├── tools/
+│   └── build_model_report.py    # Rebuilds models/model_report.json from the dataset
 │
 ├── uploads/
 │   └── .gitkeep                 # Upload directory placeholder
@@ -201,10 +207,23 @@ Open your web browser and navigate to `http://127.0.0.1:5000`.
 5. **Inspect Detailed Pipeline:**
    - Click any email row to open the **Email Detail View**.
    - Expand **View Processed Text** to demonstrate the preprocessed output string before vectorization.
+6. **Phân tích nâng cao (advanced analysis):** one tab per model plus a comparison tab.
+   - **A. Emails just analysed:** P(spam) and confidence per email, timing (preprocessing, TF-IDF, prediction), text statistics, Accuracy / Precision / Recall / F1 / Specificity and a confusion matrix against the actual labels (auto-detected from file names starting with `ham`/`spam`, editable), and a per-email explanation: Naive Bayes word log-odds, the 5 nearest KNN neighbours, the Decision Tree evidence features and path.
+   - **B. Test set (1,235 emails):** Accuracy, Precision, Recall, F1, Specificity, Balanced accuracy, MCC, ROC-AUC, PR-AUC, FPR/FNR, confusion matrix, per-class report, ROC and Precision-Recall curves, probability distribution by class, threshold trade-off, model parameters and model-specific charts.
+   - Every chart can be downloaded as PNG; the whole analysis can be exported as CSV or JSON.
+   - Charts use Chart.js from a CDN (internet connection required, like the fonts and icons).
 
 ---
 
 ## 9. Running Tests
+
+`models/model_report.json` (test-set metrics for the advanced analysis) is generated from the preprocessed dataset; rebuild it after replacing a model:
+
+```bash
+python tools/build_model_report.py ../dataset/spamassassin_preprocessed.csv
+```
+
+The script reproduces the original 80/20 split and checks it against the training matrix stored in `knn_model.pkl` before computing any metric.
 
 To run the automated integration test suite:
 

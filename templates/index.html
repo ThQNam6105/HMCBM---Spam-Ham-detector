@@ -247,12 +247,31 @@
                     </div>
                 </div>
             </div>
+
+            <!-- ADVANCED ANALYSIS (static/js/advanced.js) -->
+            <div class="card advanced-card" id="advancedSection" style="display: none;">
+                <div class="card-header advanced-header">
+                    <div>
+                        <h2><i class="fa-solid fa-chart-line"></i> Phân tích nâng cao</h2>
+                        <span class="sub-text">Chỉ số và biểu đồ chi tiết của từng mô hình: (A) trên các email vừa phân tích, (B) trên tập kiểm thử của đề tài.</span>
+                    </div>
+                    <div class="adv-actions">
+                        <button type="button" class="btn btn-outline btn-sm" id="advExportCsv"><i class="fa-solid fa-file-csv"></i> Xuất CSV</button>
+                        <button type="button" class="btn btn-outline btn-sm" id="advExportJson"><i class="fa-solid fa-file-code"></i> Xuất báo cáo JSON</button>
+                    </div>
+                </div>
+                <details class="adv-truth" id="advTruth"></details>
+                <div class="adv-tabs" id="advTabs" role="tablist"></div>
+                <div class="adv-panel" id="advPanel"></div>
+            </div>
         </section>
 
 
     </div>
 
     <!-- JAVASCRIPT -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/advanced.js') }}"></script>
 </body>
 </html>

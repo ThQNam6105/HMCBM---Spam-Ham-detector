@@ -1,4 +1,5 @@
 import os
+import time
 import joblib
 import warnings
 import numpy as np
@@ -8,6 +9,7 @@ warnings.filterwarnings('ignore', category=UserWarning)
 
 from preprocessing.text_preprocessor import preprocess_email_text
 from classifier.evidence_features import register_for_unpickling
+from classifier.explain import explain_decision_tree, explain_knn, explain_naive_bayes
 
 class ModelPredictor:
     """
@@ -38,6 +40,7 @@ class ModelPredictor:
         if not os.path.exists(vec_path):
             raise FileNotFoundError(f"TF-IDF vectorizer file not found at: {vec_path}")
         self.vectorizer = joblib.load(vec_path)
+        self.feature_names = self.vectorizer.get_feature_names_out()
 
         # The improved Decision Tree pickle references __main__.EvidenceFeatures
         register_for_unpickling()
@@ -81,16 +84,29 @@ class ModelPredictor:
             valid_keys = ['naive_bayes', 'knn', 'decision_tree']
 
         # Step 1: Preprocess text
+        t0 = time.perf_counter()
         processed_text = preprocess_email_text(text)
+        preprocess_ms = (time.perf_counter() - t0) * 1000
 
         # Step 2: Transform to TF-IDF sparse matrix (DO NOT convert to dense array!)
+        t0 = time.perf_counter()
         sparse_tfidf = self.vectorizer.transform([processed_text])
+        vectorize_ms = (time.perf_counter() - t0) * 1000
+
+        tokens = processed_text.split()
+        text_stats = {
+            "raw_chars": len(text),
+            "tokens": len(tokens),
+            "unique_tokens": len(set(tokens)),
+            "tfidf_terms": int(sparse_tfidf.nnz),  # unigrams + bigrams found in the vocabulary
+        }
 
         predictions = {}
 
         for model_key in valid_keys:
             model = self.models[model_key]
-            
+
+            t0 = time.perf_counter()
             raw_pred = model.predict(sparse_tfidf)[0]
             label = self._normalize_label(raw_pred)
 
@@ -104,7 +120,7 @@ class ModelPredictor:
                     proba_array = model.predict_proba(sparse_tfidf)[0]
                     classes = list(getattr(model, "classes_", [0, 1]))
                     normalized_classes = [self._normalize_label(c) for c in classes]
-                    
+
                     if label in normalized_classes:
                         idx = normalized_classes.index(label)
                         conf = float(proba_array[idx])
@@ -112,12 +128,29 @@ class ModelPredictor:
                         conf = float(np.max(proba_array))
 
                     model_res["probability"] = round(conf, 4)
+                    if 'spam' in normalized_classes:
+                        model_res["prob_spam"] = round(float(proba_array[normalized_classes.index('spam')]), 4)
+                        model_res["prob_ham"] = round(1 - model_res["prob_spam"], 4)
                 except Exception:
                     pass
+            model_res["inference_ms"] = round((time.perf_counter() - t0) * 1000, 3)
+
+            # Explanation for the advanced analysis section (never blocks the prediction)
+            try:
+                if model_key == 'naive_bayes':
+                    model_res["explanation"] = explain_naive_bayes(model, sparse_tfidf, self.feature_names)
+                elif model_key == 'knn':
+                    model_res["explanation"] = explain_knn(model, sparse_tfidf)
+                elif model_key == 'decision_tree':
+                    model_res["explanation"] = explain_decision_tree(model, sparse_tfidf, self.feature_names)
+            except Exception as exc:
+                model_res["explanation"] = {"type": model_key, "error": str(exc)}
 
             predictions[model_key] = model_res
 
         return {
             "processed_text": processed_text,
-            "predictions": predictions
+            "predictions": predictions,
+            "text_stats": text_stats,
+            "timing": {"preprocess_ms": round(preprocess_ms, 3), "vectorize_ms": round(vectorize_ms, 3)},
         }

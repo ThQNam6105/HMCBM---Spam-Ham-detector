@@ -390,6 +390,11 @@ document.addEventListener('DOMContentLoaded', () => {
             singleCardsContainer.style.display = 'none';
         }
 
+        // Advanced analysis section (static/js/advanced.js)
+        if (window.AdvancedAnalysis) {
+            window.AdvancedAnalysis.render(currentResults, selectedModelKeys);
+        }
+
         resultsSection.scrollIntoView({ behavior: 'smooth' });
     }
 
